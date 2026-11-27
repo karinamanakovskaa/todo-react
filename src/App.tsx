@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import "./App.css";                                              // ← подключить стили
+import "./App.css";
+import { supabase } from "./supabase";
 
 type Todo = {
   id: number;
@@ -10,47 +11,83 @@ type Todo = {
 type Filter = "all" | "active" | "done";
 
 function App() {
-  const [todos, setTodos] = useState<Todo[]>(() => {
-    const saved = localStorage.getItem("todos");
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    return [
-      { id: 1, title: "Buy milk", done: false },
-      { id: 2, title: "Charge the car", done: true },
-      { id: 3, title: "Do the dishes", done: false },
-    ];
-  });
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
 
   useEffect(() => {
-    localStorage.setItem("todos", JSON.stringify(todos));
-  }, [todos]);
+    async function loadTodos() {
+      const { data, error } = await supabase
+        .from("todos")
+        .select("*")
+        .order("created_at");
 
-  function addTodo() {
+      if (error) {
+        console.error(error);
+      } else {
+        setTodos(data);
+      }
+      setLoading(false);
+    }
+
+    loadTodos();
+  }, []);
+
+  async function addTodo() {
     if (text.trim() === "") return;
-    const newTodo: Todo = {
-      id: Date.now(),
-      title: text,
-      done: false,
-    };
 
-    setTodos([...todos, newTodo]);
+    const { data, error } = await supabase
+      .from("todos")
+      .insert({ title: text })
+      .select()
+      .single();
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    setTodos([...todos, data]);
     setText("");
   }
 
-  function toggleTodo(id: number) {
+  /* ← ИЗМЕНЕНО: галочка через базу */
+  async function toggleTodo(id: number) {
+    const todo = todos.find(t => t.id === id);   // найти задачу, чтобы узнать текущий done
+    if (!todo) return;
+
+    const { error } = await supabase
+      .from("todos")
+      .update({ done: !todo.done })              // поменять done на противоположное
+      .eq("id", id);                             // у строки с этим id
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
     setTodos(
-      todos.map(todo =>
-        todo.id === id ? { ...todo, done: !todo.done } : todo
+      todos.map(t =>
+        t.id === id ? { ...t, done: !t.done } : t
       )
     );
   }
 
-  function deleteTodo(id: number) {
+  /* ← ИЗМЕНЕНО: удаление через базу */
+  async function deleteTodo(id: number) {
+    const { error } = await supabase
+      .from("todos")
+      .delete()                                  // удалить
+      .eq("id", id);                             // строку с этим id
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
     setTodos(todos.filter(todo => todo.id !== id));
   }
 
@@ -59,8 +96,20 @@ function App() {
     setEditText(todo.title);
   }
 
-  function saveEdit(id: number) {
+  /* ← ИЗМЕНЕНО: сохранение названия через базу */
+  async function saveEdit(id: number) {
     if (editText.trim() === "") return;
+
+    const { error } = await supabase
+      .from("todos")
+      .update({ title: editText })               // поменять название
+      .eq("id", id);                             // у строки с этим id
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
     setTodos(
       todos.map(todo =>
         todo.id === id ? { ...todo, title: editText } : todo
@@ -117,7 +166,8 @@ function App() {
         </button>
       </div>
 
-      {todos.length === 0 && <p className="info">No tasks yet</p>}
+      {loading && <p className="info">Loading...</p>}
+      {!loading && todos.length === 0 && <p className="info">No tasks yet</p>}
 
       <ul className="todo-list">
         {visible.map(todo => (

@@ -1,0 +1,1 @@
+create index todos_user_id_idx on public.todos (user_id);

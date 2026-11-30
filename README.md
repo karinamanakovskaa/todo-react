@@ -1,75 +1,71 @@
-# React + TypeScript + Vite
+# Todo List — React + TypeScript + Supabase
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A todo list app with user accounts. Each user sees and manages only their own tasks.
 
-Currently, two official plugins are available:
+**Live demo:** https://todo-react-six-teal.vercel.app
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Sign up, log in and log out (Supabase Auth)
+- Add tasks with a priority (low / medium / high)
+- Mark tasks as done, edit and delete them
+- Filters: All / Active / Done
+- Tasks sorted by priority, with colored priority badges
+- "Tasks left" counter
+- Each user sees only their own tasks, enforced in the database with Row Level Security (RLS)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the ESLint configuration
+- **Frontend:** React, TypeScript, Vite
+- **Backend:** Supabase (PostgreSQL, Auth, Row Level Security)
+- **Database migrations:** Supabase CLI
+- **Hosting:** Vercel (auto-deploys on every push to `main`)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Project structure
 
 ```
+src/
+  App.tsx          — checks the session: shows LoginForm or TodoList
+  LoginForm.tsx    — sign up / log in form
+  TodoList.tsx     — the todo list (load, add, toggle, edit, delete, filters)
+  supabase.ts      — Supabase client
+supabase/
+  migrations/      — database schema changes, applied in order
+```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Run locally
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. Install dependencies:
+   ```
+   npm install
+   ```
+2. Create a `.env.local` file in the project root with your Supabase project values:
+   ```
+   VITE_SUPABASE_URL=your-project-url
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   ```
+3. Start the dev server:
+   ```
+   npm run dev
+   ```
+   The app runs at http://localhost:5173
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Database migrations
 
+The database schema is stored as SQL migrations in `supabase/migrations/`:
+
+1. `init_todos` — `todos` table, permissions and RLS policies
+2. `add_priority` — `priority` column (low / medium / high)
+3. `add_todos_user_id_index` — index on `user_id`
+
+To apply them to a Supabase project:
+```
+npx supabase login
+npx supabase link --project-ref your-project-ref
+npx supabase db push --remote
+```
+
+To check which migrations are applied:
+```
+npx supabase migration list --remote
 ```

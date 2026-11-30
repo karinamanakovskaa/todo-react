@@ -2,18 +2,29 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import { supabase } from "./supabase";
 
+type Priority = "low" | "medium" | "high"; /* ← НОВОЕ */
+
 type Todo = {
   id: number;
   title: string;
   done: boolean;
+  priority: Priority; /* ← НОВОЕ */
 };
 
 type Filter = "all" | "active" | "done";
 
-function TodoList({ email }: { email: string }) {   /* ← ИЗМЕНЕНО: принимаем email (props) */
+/* ← НОВОЕ: порядок сортировки, сначала важные */
+const PRIORITY_ORDER: Record<Priority, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+function TodoList({ email }: { email: string }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
+  const [priority, setPriority] = useState<Priority>("medium"); /* ← НОВОЕ */
   const [filter, setFilter] = useState<Filter>("all");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
@@ -41,7 +52,7 @@ function TodoList({ email }: { email: string }) {   /* ← ИЗМЕНЕНО: п�
 
     const { data, error } = await supabase
       .from("todos")
-      .insert({ title: text })
+      .insert({ title: text, priority }) /* ← ИЗМЕНЕНО: + priority */
       .select()
       .single();
 
@@ -117,15 +128,16 @@ function TodoList({ email }: { email: string }) {   /* ← ИЗМЕНЕНО: п�
 
   const left = todos.filter(todo => !todo.done).length;
 
-  const visible = todos.filter(todo => {
-    if (filter === "active") return !todo.done;
-    if (filter === "done") return todo.done;
-    return true;
-  });
+  const visible = todos
+    .filter(todo => {
+      if (filter === "active") return !todo.done;
+      if (filter === "done") return todo.done;
+      return true;
+    })
+    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]); /* ← НОВОЕ */
 
   return (
     <div className="app">
-      {/* ← НОВОЕ: кто вошёл + кнопка выхода */}
       <div className="user-bar">
         <span>{email}</span>
         <button className="edit-btn" onClick={() => supabase.auth.signOut()}>
@@ -147,6 +159,15 @@ function TodoList({ email }: { email: string }) {   /* ← ИЗМЕНЕНО: п�
           onChange={(e) => setText(e.target.value)}
           placeholder="New task"
         />
+        {/* ← НОВОЕ: выбор приоритета */}
+        <select
+          value={priority}
+          onChange={(e) => setPriority(e.target.value as Priority)}
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
         <button type="submit">Add</button>
       </form>
 
@@ -185,6 +206,11 @@ function TodoList({ email }: { email: string }) {   /* ← ИЗМЕНЕНО: п�
               checked={todo.done}
               onChange={() => toggleTodo(todo.id)}
             />
+
+            {/* ← НОВОЕ: цветная метка приоритета */}
+            <span className={`priority priority-${todo.priority}`}>
+              {todo.priority}
+            </span>
 
             {editingId === todo.id ? (
               <>

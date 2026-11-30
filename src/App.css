@@ -123,10 +123,43 @@ button:hover {
   gap: 8px;
 }
 
+/* Строка сверху: email слева, Log out справа */
 .user-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   color: #666;
   font-size: 14px;
+}
+
+/* Выпадающий список приоритета */
+select {
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+}
+
+/* Метка приоритета: маленькая «таблетка» */
+.priority {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.priority-high {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.priority-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.priority-low {
+  background: #e0f2fe;
+  color: #075985;
 }
